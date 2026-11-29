@@ -1,5 +1,7 @@
 # iNFiN8 Puzzle // 001
 
+Subscriber app for **puzzle.djalevy8.com**. This preview is built with Vite base `/infin8-puzzle-app/` so it works at `https://alevy8-hub.github.io/infin8-puzzle-app/` before DNS is set. When the custom domain is live, rebuild with base `/`.
+
 Premium mobile-first web app for the first playable **iNFiN8** symbol logic puzzle.
 
 Brand: white / gold / black-dark. Symbols are cropped from the approved V1 symbol library — values exist only inside each puzzle’s data object, never on the symbols themselves.

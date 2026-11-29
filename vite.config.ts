@@ -32,5 +32,6 @@ function stripSubscriberMusic(): Plugin {
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react(), stripSubscriberMusic()],
-  base: '/infin8-puzzle/',
+  // Preview on github.io uses this path. Switch to '/' when puzzle.djalevy8.com DNS is live.
+  base: '/infin8-puzzle-app/',
 })

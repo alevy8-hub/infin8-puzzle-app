@@ -8,7 +8,7 @@ import type { Puzzle } from './puzzles'
 
 const SHARE_ORIGIN =
   (import.meta.env && (import.meta.env.VITE_SHARE_ORIGIN as string | undefined)) ||
-  'https://alevy8-hub.github.io/infin8-puzzle/'
+  'https://puzzle.djalevy8.com/'
 export const SITE_URL = SHARE_ORIGIN.endsWith('/') ? SHARE_ORIGIN : `${SHARE_ORIGIN}/`
 
 export type SharePayload = {
