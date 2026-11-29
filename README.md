@@ -1,6 +1,6 @@
 # iNFiN8 Puzzle // 001
 
-Subscriber app for **puzzle.djalevy8.com**. This preview is built with Vite base `/infin8-puzzle-app/` so it works at `https://alevy8-hub.github.io/infin8-puzzle-app/` before DNS is set. When the custom domain is live, rebuild with base `/`.
+Subscriber app for **https://puzzle.djalevy8.com/**. Built with Vite base `/` for the custom domain.
 
 Premium mobile-first web app for the first playable **iNFiN8** symbol logic puzzle.
 
