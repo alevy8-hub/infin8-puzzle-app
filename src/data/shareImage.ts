@@ -6,6 +6,9 @@ import type { EquationRow, EquationToken, Puzzle } from './puzzles'
 export const SHARE_IMAGE_W = 1080
 export const SHARE_IMAGE_H = 1350
 export const SHARE_FOOTER_TEXT = 'Hear / See / FEEL'
+/** Call to action drawn at the bottom of the captioned share image. */
+export const SHARE_CTA_LEAD = 'Play free at'
+export const SHARE_CTA_SITE = 'puzzle.djalevy8.com'
 
 const BG = '#050505'
 const GOLD = '#d4af37'
@@ -111,8 +114,8 @@ function rowWidth(row: EquationRow, layout: Layout): number {
   return row.tokens.reduce((w, t) => w + tokenWidth(t, layout), 0) + layout.gap * (row.tokens.length - 1)
 }
 
-function fitLayout(rows: EquationRow[], available: number): Layout {
-  for (let unit = 118; unit >= 64; unit -= 2) {
+function fitLayout(rows: EquationRow[], available: number, maxUnit = 118): Layout {
+  for (let unit = maxUnit; unit >= 64; unit -= 2) {
     const layout: Layout = {
       unit,
       gap: Math.round(unit * 0.16),
@@ -228,6 +231,30 @@ export type ShareImageInput = {
   puzzle: Puzzle
   label: string
   levelName: string
+  /**
+   * Hook line from the rotating share text. When set, the picture carries its own caption:
+   * the hook above the puzzle and "Play free at puzzle.djalevy8.com" at the bottom,
+   * so it can be posted on Facebook with nothing to paste.
+   */
+  hook?: string
+}
+
+/** Split text into at most maxLines lines that fit maxW (last line is kept whole if it must). */
+export function wrapLines(measure: (t: string) => number, text: string, maxW: number, maxLines = 2): string[] {
+  const words = text.trim().split(/\s+/)
+  const lines: string[] = []
+  let line = ''
+  for (const w of words) {
+    const next = line ? `${line} ${w}` : w
+    if (measure(next) <= maxW || !line) line = next
+    else {
+      lines.push(line)
+      line = w
+    }
+  }
+  if (line) lines.push(line)
+  if (lines.length <= maxLines) return lines
+  return [...lines.slice(0, maxLines - 1), lines.slice(maxLines - 1).join(' ')]
 }
 
 /** Renders a 1080×1350 share image of this puzzle. Never draws the answer or choices. */
@@ -253,12 +280,12 @@ export async function renderPuzzleShareImage(input: ShareImageInput): Promise<Bl
 
   const contentLeft = 88
   const contentW = W - contentLeft * 2
-  const layout = fitLayout(rows, contentW - 48)
-  const rowH = layout.unit + 16
-  const rowGap = 28
-  const boardPadY = 36
+  const captioned = Boolean(input.hook && input.hook.trim())
+  const rowGap = captioned ? 22 : 28
+  const boardPadY = captioned ? 30 : 36
   const divider = 18
-  const boardH = boardPadY * 2 + rows.length * rowH + rowGap * (rows.length - 1) + divider
+  const boardHeight = (l: Layout) => boardPadY * 2 + rows.length * (l.unit + 16) + rowGap * (rows.length - 1) + divider
+  let layout = fitLayout(rows, contentW - 48)
 
   const wordFont = '800 78px system-ui, -apple-system, "Segoe UI", sans-serif'
   const titleFont = '800 44px system-ui, -apple-system, "Segoe UI", sans-serif'
@@ -286,9 +313,32 @@ export async function renderPuzzleShareImage(input: ShareImageInput): Promise<Bl
 
   const PAIR = 26
   const PAIR_SM = 18
-  const GAP = 48
+  const GAP = captioned ? 40 : 48
   const titleGroupH = wordInk.h + PAIR + titleInk.h + PAIR_SM + levelInk.h
-  const stackH = titleGroupH + GAP + boardH + GAP + promptInk.h + GAP + footInk.h
+
+  // Captioned image: hook (up to 2 lines) above the board, CTA pill at the bottom.
+  const hookFont = '800 54px system-ui, -apple-system, "Segoe UI", sans-serif'
+  const hookLineH = 66
+  ctx.font = hookFont
+  const hookLines = captioned ? wrapLines((t) => ctx.measureText(t).width, input.hook as string, contentW - 20, 2) : []
+  const hookH = hookLines.length ? hookLines.length * hookLineH - (hookLineH - 54) : 0
+  const ctaFont = '700 38px system-ui, -apple-system, "Segoe UI", sans-serif'
+  const ctaPadY = 22
+  const ctaInk = inkH(ctaFont, `${SHARE_CTA_LEAD} ${SHARE_CTA_SITE}`)
+  const ctaH = captioned ? ctaInk.h + ctaPadY * 2 : 0
+  const FOOT_GAP = captioned ? 28 : GAP
+
+  const stackHeight = (l: Layout) =>
+    captioned
+      ? titleGroupH + GAP + hookH + GAP + boardHeight(l) + GAP + ctaH + FOOT_GAP + footInk.h
+      : titleGroupH + GAP + boardHeight(l) + GAP + promptInk.h + GAP + footInk.h
+  const maxStack = innerH - 2 * 44
+  while (captioned && stackHeight(layout) > maxStack && layout.unit > 64) {
+    layout = fitLayout(rows, contentW - 48, layout.unit - 2)
+  }
+  const rowH = layout.unit + 16
+  const boardH = boardHeight(layout)
+  const stackH = stackHeight(layout)
   const stackTop = innerTop + (innerH - stackH) / 2
 
   ctx.fillStyle = BG
@@ -323,6 +373,15 @@ export async function renderPuzzleShareImage(input: ShareImageInput): Promise<Bl
   ctx.fillText(levelText, W / 2, y + levelInk.ascent)
   ctx.letterSpacing = '0px'
   y += levelInk.h + GAP
+
+  if (hookLines.length) {
+    ctx.font = hookFont
+    ctx.fillStyle = '#ffffff'
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'alphabetic'
+    hookLines.forEach((line, i) => ctx.fillText(line, W / 2, y + 44 + i * hookLineH))
+    y += hookH + GAP
+  }
 
   const boardX = contentLeft
   const boardW = contentW
@@ -367,12 +426,37 @@ export async function renderPuzzleShareImage(input: ShareImageInput): Promise<Bl
   }
 
   y = boardY + boardH + GAP
-  ctx.font = promptFont
-  ctx.fillStyle = CREAM_DIM
-  ctx.textAlign = 'center'
-  ctx.textBaseline = 'alphabetic'
-  ctx.fillText('Can you solve it?', W / 2, y + promptInk.ascent)
-  y += promptInk.h + GAP
+  if (captioned) {
+    // CTA pill: "Play free at" in white, the site in gold, on a gold-edged black pill
+    ctx.font = ctaFont
+    const lead = `${SHARE_CTA_LEAD} `
+    const leadW = ctx.measureText(lead).width
+    const siteW = ctx.measureText(SHARE_CTA_SITE).width
+    const textW = leadW + siteW
+    const pillW = textW + 72
+    const pillX = (W - pillW) / 2
+    ctx.fillStyle = 'rgba(212, 175, 55, 0.12)'
+    ctx.strokeStyle = GOLD
+    ctx.lineWidth = 3
+    roundRect(ctx, pillX, y, pillW, ctaH, ctaH / 2)
+    ctx.fill()
+    ctx.stroke()
+    const base = y + ctaPadY + ctaInk.ascent
+    ctx.textAlign = 'left'
+    ctx.textBaseline = 'alphabetic'
+    ctx.fillStyle = '#ffffff'
+    ctx.fillText(lead, (W - textW) / 2, base)
+    ctx.fillStyle = GOLD
+    ctx.fillText(SHARE_CTA_SITE, (W - textW) / 2 + leadW, base)
+    y += ctaH + FOOT_GAP
+  } else {
+    ctx.font = promptFont
+    ctx.fillStyle = CREAM_DIM
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'alphabetic'
+    ctx.fillText('Can you solve it?', W / 2, y + promptInk.ascent)
+    y += promptInk.h + GAP
+  }
 
   ctx.font = footFont
   const footBase = y + footInk.ascent

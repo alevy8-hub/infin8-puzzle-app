@@ -41,6 +41,7 @@ export function SharePanel({ payload, onClose }: Props) {
   const toastTimer = useRef<number>(0)
   const [imageUrl, setImageUrl] = useState<string | null>(null)
   const [imageBlob, setImageBlob] = useState<Blob | null>(null)
+  const [captionBlob, setCaptionBlob] = useState<Blob | null>(null)
   const [imageError, setImageError] = useState(false)
   const [parts, setParts] = useState(() => rollShareParts())
   const rolledFor = useRef(payload.seed)
@@ -67,32 +68,35 @@ export function SharePanel({ payload, onClose }: Props) {
     }
   }, [onClose])
 
+  // Two pictures: the plain puzzle card for Share… (X, unchanged), and a captioned card
+  // (hook line + "Play free at puzzle.djalevy8.com") for Share image… / Save image,
+  // so Facebook posts need nothing pasted.
   useEffect(() => {
     if (!payload.puzzle) return
     let cancelled = false
-    let objectUrl: string | null = null
+    const urls: string[] = []
     setImageUrl(null)
     setImageBlob(null)
+    setCaptionBlob(null)
     setImageError(false)
-    renderPuzzleShareImage({
-      puzzle: payload.puzzle,
-      label: payload.label,
-      levelName: payload.levelName ?? '',
-    })
-      .then((blob) => {
+    const base = { puzzle: payload.puzzle, label: payload.label, levelName: payload.levelName ?? '' }
+    Promise.all([renderPuzzleShareImage(base), renderPuzzleShareImage({ ...base, hook: parts.hook })])
+      .then(([plain, captioned]) => {
         if (cancelled) return
-        objectUrl = URL.createObjectURL(blob)
-        setImageBlob(blob)
-        setImageUrl(objectUrl)
+        const url = URL.createObjectURL(captioned)
+        urls.push(url)
+        setImageBlob(plain)
+        setCaptionBlob(captioned)
+        setImageUrl(url)
       })
       .catch(() => {
         if (!cancelled) setImageError(true)
       })
     return () => {
       cancelled = true
-      if (objectUrl) URL.revokeObjectURL(objectUrl)
+      urls.forEach((u) => URL.revokeObjectURL(u))
     }
-  }, [payload])
+  }, [payload, parts.hook])
 
   const showToast = (message: string) => {
     window.clearTimeout(toastTimer.current)
@@ -139,14 +143,15 @@ export function SharePanel({ payload, onClose }: Props) {
   }
 
   const onShareImage = async () => {
-    if (!imageBlob) return
-    const file = await shareImageFile(imageBlob)
+    if (!captionBlob) return
+    const file = await shareImageFile(captionBlob)
     if (!canShareFiles([file])) return
+    // bonus: the caption is already on the picture, but copy the text too
     const copiedOk = await copyText(post)
     showToast(
       copiedOk
-        ? 'Post text copied. Paste it in your post.'
-        : 'Couldn’t copy the text. Use Copy link, then share the image.',
+        ? 'The words are on the picture, so just post it. Text copied too, if you want it.'
+        : 'The words are on the picture, so just post it.',
     )
     try {
       await navigator.share({ files: [file] })
@@ -160,7 +165,7 @@ export function SharePanel({ payload, onClose }: Props) {
     clearToastLater()
   }
 
-  const canShareImage = Boolean(imageBlob && canShareFiles())
+  const canShareImage = Boolean(captionBlob && canShareFiles())
 
   const onSave = () => {
     if (!imageUrl) return
@@ -266,7 +271,7 @@ export function SharePanel({ payload, onClose }: Props) {
         <p className="in8-share-hint">
           {native
             ? canShareImage
-              ? 'Share… is best for X: text and image in one post. For Facebook, LinkedIn, or Instagram, use Share image… and paste the text under the picture.'
+              ? 'Share… is best for X. For Facebook or Instagram, use Share image…: the words are already on the picture, so just tap Post.'
               : 'Share… includes the puzzle image. You can also save the image or copy the link.'
             : 'Save the puzzle image and copy the link to share it.'}
         </p>
