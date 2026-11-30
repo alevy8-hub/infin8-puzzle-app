@@ -95,7 +95,7 @@ console.log('copy')
   const noEmoji: ShareParts = { ...withEmoji, emoji: '' }
   const post = formatSharePost(withEmoji)
   const bare = formatSharePost(noEmoji)
-  check('display link is exactly djalevy8.com/free', shareLinkDisplay() === SHARE_PAGE)
+  check('display link is exactly puzzle.djalevy8.com', shareLinkDisplay() === SHARE_PAGE)
   check('layout with emoji', post === `${SHARE_HOOKS[0]} 🧩\n\n${SHARE_REASONS[0]}\n\n${SHARE_ENDINGS[0]}\n${SHARE_PAGE}`, JSON.stringify(post))
   check('layout without emoji has no trailing space on the hook', bare === `${SHARE_HOOKS[0]}\n\n${SHARE_REASONS[0]}\n\n${SHARE_ENDINGS[0]}\n${SHARE_PAGE}`, JSON.stringify(bare))
   check('post has one reason line, not two body lines', (post.match(/\n\n/g) || []).length === 2)

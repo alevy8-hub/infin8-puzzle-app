@@ -8,7 +8,8 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "verify": "tsx scripts/verify-puzzles.ts"
+    "verify": "tsx scripts/verify-puzzles.ts",
+    "hash-password": "node scripts/hash-password.mjs"
   },
   "dependencies": {
     "react": "^19.2.8",

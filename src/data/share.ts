@@ -29,7 +29,7 @@ export function shareLabel(ordinal: number | null): string {
 }
 
 /** Public site path shown in every share post. No https://, no seed. */
-export const SHARE_PAGE = 'djalevy8.com/free'
+export const SHARE_PAGE = 'puzzle.djalevy8.com'
 
 /** Opening hooks. Existing two kept first; the third existing hook is kept too. */
 export const SHARE_HOOKS = [

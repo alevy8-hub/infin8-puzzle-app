@@ -1,0 +1,125 @@
+.in8-unlock-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0.55rem auto 0.2rem;
+  padding: 0.5rem 1rem;
+  min-height: 40px;
+  border: 1px solid rgba(212, 175, 55, 0.7);
+  border-radius: 999px;
+  background: rgba(212, 175, 55, 0.08);
+  color: #e9c75a;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+}
+
+.in8-unlock-open:hover,
+.in8-unlock-open:focus-visible {
+  background: rgba(212, 175, 55, 0.16);
+  outline: none;
+}
+
+.in8-unlock {
+  width: 100%;
+  max-width: 400px;
+  margin: 0.6rem auto 0.3rem;
+  padding: 0.85rem 0.9rem 0.7rem;
+  box-sizing: border-box;
+  border: 1px solid rgba(212, 175, 55, 0.55);
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgba(212, 175, 55, 0.1), rgba(10, 10, 10, 0.92));
+  text-align: left;
+}
+
+.in8-unlock-label {
+  display: block;
+  margin-bottom: 0.55rem;
+  font-size: 0.92rem;
+  font-weight: 700;
+  line-height: 1.35;
+  color: #f5f5f5;
+}
+
+.in8-unlock-row {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.in8-unlock-input {
+  flex: 1;
+  min-width: 0;
+  min-height: 46px;
+  padding: 0 0.8rem;
+  border: 1px solid rgba(245, 245, 245, 0.28);
+  border-radius: 10px;
+  background: #0d0d0d;
+  color: #f5f5f5;
+  font: inherit;
+  font-size: 16px; /* no iOS zoom */
+}
+
+.in8-unlock-input:focus {
+  outline: none;
+  border-color: #d4af37;
+  box-shadow: 0 0 0 2px rgba(212, 175, 55, 0.28);
+}
+
+.in8-unlock-input--error {
+  border-color: #ff7a6b;
+}
+
+.in8-unlock-submit {
+  min-height: 46px;
+  padding: 0 1.1rem;
+  border: none;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #f0d06a, #d4af37);
+  color: #0a0a0a;
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.in8-unlock-submit:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.in8-unlock-msg {
+  margin: 0.55rem 0 0;
+  font-size: 0.85rem;
+  line-height: 1.4;
+  color: rgba(245, 245, 245, 0.72);
+}
+
+.in8-unlock-msg a {
+  color: #e9c75a;
+  font-weight: 700;
+}
+
+.in8-unlock-msg--error {
+  color: #ff9a8e;
+  font-weight: 700;
+}
+
+.in8-unlock-msg--ok {
+  color: #e9c75a;
+  font-weight: 700;
+}
+
+.in8-unlock-cancel {
+  display: block;
+  margin: 0.35rem 0 0 auto;
+  padding: 0.3rem 0.2rem;
+  border: none;
+  background: none;
+  color: rgba(245, 245, 245, 0.55);
+  font: inherit;
+  font-size: 0.8rem;
+  text-decoration: underline;
+  cursor: pointer;
+}

@@ -9,7 +9,8 @@ import { awardSolve, currentStreak, formatPoints, loadPoints, savePoints, type A
 import { beginnerPuzzles, type Puzzle } from './data/puzzles'
 import { row } from './data/build'
 import { randomRoundSeed } from './data/random'
-import { DEMO_SONG_INDEX, DEMO_UNLOCK, FREE, SUBSCRIBE_URL } from './data/mode'
+import { DEMO_SONG_INDEX, DEMO_UNLOCK, FREE, GATED, SUBSCRIBE_URL } from './data/mode'
+import { SubscriberUnlock } from './components/SubscriberUnlock'
 import { isLevelOpen } from './data/unlock'
 import { puzzleOrdinal, sharePayload, type SharePayload } from './data/share'
 import { loadUnlocks, saveUnlocks, SONG_1, SONGS, withEarnedUnlocks, type Unlocks } from './data/songs'
@@ -469,6 +470,7 @@ function App() {
           <PointsRow points={points} />
           {songRow}
           <BackupButton onClick={() => setBackupOpen(true)} />
+          {FREE && GATED ? <SubscriberUnlock /> : null}
           <p className="in8-pick">{FREE ? 'Free · my original 8 Beginner puzzles' : 'Choose your level · new puzzles every round'}</p>
           <ul className="in8-sections">
             {levels.map((l, i) => {
@@ -525,6 +527,7 @@ function App() {
               <a className="in8-submit in8-share" href={SUBSCRIBE_URL} target="_blank" rel="noopener noreferrer">
                 Subscribe for $5/mo
               </a>
+              {GATED ? <SubscriberUnlock /> : null}
               <ShareButton className="in8-progress-btn" onClick={() => setShareOpen(true)} />
               <button type="button" className="in8-progress-btn" onClick={() => openLevel('beginner')}>
                 Play the free 8 again
@@ -641,6 +644,7 @@ function App() {
         {!FREE ? <LevelTabs current={levelId} onPick={openLevel} /> : null}
         <Brand />
         {FREE ? <PointsRow points={points} /> : null}
+        {FREE && GATED ? <SubscriberUnlock /> : null}
         <p className="in8-progress-indicator">{progressLabel}</p>
         <h1 className="in8-title">{displayTitle}</h1>
         <p className="in8-prompt">{puzzle.prompt}</p>

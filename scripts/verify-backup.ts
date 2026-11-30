@@ -2,6 +2,7 @@
  * Backup code encode/decode, restore replace, streak pick, and undo.
  * Run: npx tsx scripts/verify-backup.ts
  */
+import './setup-subscriber-device'
 import {
   applyRestore,
   backupBuildMismatch,
