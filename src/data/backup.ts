@@ -8,7 +8,7 @@ import { levels } from './levels'
 import { FREE_IMPORT_KEY, parseImport, type FreeImportState } from './migrate'
 import { DEMO_UNLOCK, FREE, storageKey } from './mode'
 import { currentStreak, type PointsState } from './points'
-import { emptyProgress, type Progress } from './progress'
+import { emptyProgress, type LevelProgress, type Progress } from './progress'
 import type { Unlocks } from './songs'
 
 export const BACKUP_PREFIX = 'IN8B1'
@@ -336,18 +336,71 @@ function readUndo(): UndoRecord | null {
   }
 }
 
-/** Save the current store as undo, then replace it with the code (higher streak kept). */
+/** How far a level has got: rounds cleared, then the round in play, then the puzzle in that round. */
+export function levelRank(p: LevelProgress): [number, number, number] {
+  const r = p.round
+  if (!r) return [p.roundsCleared, p.roundsCleared, 0]
+  return [p.roundsCleared, r.number - 1, r.index]
+}
+
+function compareRank(a: [number, number, number], b: [number, number, number]): number {
+  for (let i = 0; i < 3; i += 1) if (a[i] !== b[i]) return a[i] - b[i]
+  return 0
+}
+
+const maxBest = (a: number | null, b: number | null): number | null =>
+  a === null ? b : b === null ? a : Math.max(a, b)
+
+/** Per level, keep whichever save is further along (ties keep the backup). Best score keeps the higher. */
+export function mergeLevel(current: LevelProgress, incoming: LevelProgress): LevelProgress {
+  const ahead = compareRank(levelRank(current), levelRank(incoming)) > 0 ? current : incoming
+  return { ...ahead, bestScore: maxBest(current.bestScore, incoming.bestScore) }
+}
+
+/**
+ * Restore never moves you backwards: each level keeps the further-along save,
+ * points keep the higher total, songs are combined, and the live streak is kept.
+ */
+export function mergeBackup(current: BackupData, incoming: BackupData, now: Date = new Date()): BackupData {
+  const progress = emptyProgress()
+  for (const id of Object.keys(progress) as LevelId[]) {
+    progress[id] = mergeLevel(current.progress[id], incoming.progress[id])
+  }
+  const base = current.points.total > incoming.points.total ? current.points : incoming.points
+  const streak = pickStreak(current.points, incoming.points, now)
+  const unlocks: Unlocks = { ...current.unlocks }
+  for (const [id, e] of Object.entries(incoming.unlocks)) {
+    const had = unlocks[id]
+    unlocks[id] = had ? { at: had.at || e.at, seen: had.seen || e.seen } : e
+  }
+  let imported = incoming.imported ?? current.imported
+  if (current.imported && incoming.imported) {
+    imported = {
+      pointsTotal: Math.max(current.imported.pointsTotal, incoming.imported.pointsTotal),
+      byLevel: {
+        beginner: Math.max(current.imported.byLevel.beginner, incoming.imported.byLevel.beginner),
+        intermediate: Math.max(current.imported.byLevel.intermediate, incoming.imported.byLevel.intermediate),
+        advanced: Math.max(current.imported.byLevel.advanced, incoming.imported.byLevel.advanced),
+      },
+    }
+  }
+  return {
+    ...incoming,
+    points: { ...base, byLevel: { ...base.byLevel }, streak: streak.streak, lastSolveDay: streak.lastSolveDay },
+    progress,
+    unlocks,
+    imported,
+  }
+}
+
+/** Save the current store as undo, then merge in the code (nothing moves backwards). */
 export function applyRestore(incoming: BackupData, now: Date = new Date()): { ok: true } | { ok: false; error: string } {
   const mismatch = backupBuildMismatch(incoming)
   if (mismatch) return { ok: false, error: mismatch }
   if (DEMO_UNLOCK) return { ok: false, error: 'Test mode does not change real progress.' }
   try {
     const current = captureBackup(now)
-    const streak = pickStreak(current.points, incoming.points, now)
-    const next: BackupData = {
-      ...incoming,
-      points: { ...incoming.points, streak: streak.streak, lastSolveDay: streak.lastSolveDay },
-    }
+    const next = mergeBackup(current, incoming, now)
     writeJson(UNDO_KEY, { at: now.toISOString(), data: current } satisfies UndoRecord)
     writeData(next)
     return { ok: true }

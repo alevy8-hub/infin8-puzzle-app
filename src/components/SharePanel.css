@@ -135,8 +135,32 @@
 .in8-share-native,
 .in8-share-image,
 .in8-share-save,
-.in8-share-copy {
+.in8-share-copy,
+.in8-share-fb {
   grid-column: 1 / -1;
+}
+
+.in8-share-fb {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 50px;
+  border-radius: 12px;
+  border: 1px solid #1877f2;
+  background: #1877f2;
+  color: #ffffff;
+  font-size: 0.86rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.in8-share-fb:focus-visible {
+  outline: 2px solid #f5f5f5;
+  outline-offset: 2px;
 }
 
 .in8-share-native,

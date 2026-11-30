@@ -239,12 +239,17 @@ export function sharePayload(
   }
 }
 
+/** Facebook share dialog for a link. Works in mobile browsers and opens the Facebook app when installed. */
+export function facebookShareUrl(url: string): string {
+  return `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`
+}
+
 export type IntentName = 'x' | 'facebook' | 'threads' | 'whatsapp' | 'reddit'
 
 export function intentUrls(post: string, url: string, hook: string): Record<IntentName, string> {
   return {
     x: `https://x.com/intent/post?text=${encodeURIComponent(post)}`,
-    facebook: `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`,
+    facebook: facebookShareUrl(url),
     threads: `https://www.threads.net/intent/post?text=${encodeURIComponent(post)}`,
     whatsapp: `https://wa.me/?text=${encodeURIComponent(post)}`,
     reddit: `https://www.reddit.com/submit?url=${encodeURIComponent(url)}&title=${encodeURIComponent(hook)}`,

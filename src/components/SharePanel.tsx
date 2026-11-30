@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { canNativeShare, canShareFiles, copyText, formatSharePost, intentUrls, rollShareParts, SHARE_PAGE, type SharePayload } from '../data/share'
+import { canNativeShare, canShareFiles, copyText, facebookShareUrl, formatSharePost, intentUrls, rollShareParts, SHARE_PAGE, type SharePayload } from '../data/share'
 import { renderPuzzleShareImage, shareImageFile } from '../data/shareImage'
 import './SharePanel.css'
 
@@ -161,6 +161,18 @@ export function SharePanel({ payload, onClose }: Props) {
   }
 
   const canShareImage = Boolean(imageBlob && canShareFiles())
+  const fbUrl = facebookShareUrl(payload.url)
+
+  // Facebook: the link alone. Facebook reads the page's share card (puzzle image + title)
+  // and shows it under the post. We also copy the post text so it can be pasted above it.
+  const onFacebook = () => {
+    void copyText(post).then((ok) => {
+      if (ok) {
+        showToast('Post text copied. Paste it above the puzzle card if you like.')
+        clearToastLater()
+      }
+    })
+  }
 
   const onSave = () => {
     if (!imageUrl) return
@@ -231,6 +243,18 @@ export function SharePanel({ payload, onClose }: Props) {
           </p>
         ) : null}
         <div className="in8-share-actions">
+          <a
+            className="in8-share-fb"
+            href={fbUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={onFacebook}
+          >
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M24 12.07C24 5.4 18.63 0 12 0S0 5.4 0 12.07C0 18.1 4.39 23.1 10.13 24v-8.44H7.08v-3.49h3.05V9.41c0-3.02 1.79-4.69 4.53-4.69 1.31 0 2.68.23 2.68.23v2.97h-1.51c-1.49 0-1.96.93-1.96 1.89v2.26h3.33l-.53 3.49h-2.8V24C19.61 23.1 24 18.1 24 12.07z" />
+            </svg>
+            Share to Facebook
+          </a>
           {native ? (
             <button type="button" className="in8-share-native" onClick={onNative}>
               Share…
@@ -266,9 +290,9 @@ export function SharePanel({ payload, onClose }: Props) {
         <p className="in8-share-hint">
           {native
             ? canShareImage
-              ? 'Share… is best for X: text and image in one post. For Facebook, LinkedIn, or Instagram, use Share image… and paste the text under the picture.'
-              : 'Share… includes the puzzle image. You can also save the image or copy the link.'
-            : 'Save the puzzle image and copy the link to share it.'}
+              ? 'Share to Facebook posts the puzzle card in one tap. Share… is best for X. For Instagram, use Share image….'
+              : 'Share to Facebook posts the puzzle card. Share… includes the puzzle image.'
+            : 'Share to Facebook posts the puzzle card. You can also save the image or copy the link.'}
         </p>
         {showManual ? (
           <input
