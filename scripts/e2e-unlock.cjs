@@ -1,6 +1,7 @@
-// E2E for the one-page free + subscriber unlock. Usage: node scripts/e2e-unlock.cjs <url> <outDir> <testPassword>
+// E2E for the one-page free + subscriber unlock. Usage: node scripts/e2e-unlock.cjs <url> <outDir> [testPassword]  (defaults to env PUZZLE_SUBSCRIBER_PASSWORD; never printed)
 const { chromium } = require('/usr/local/lib/pnpm/5/.pnpm/playwright-core@1.59.1/node_modules/playwright-core')
-const [url, out, pw] = process.argv.slice(2)
+const [url, out, pwArg] = process.argv.slice(2)
+const pw = pwArg || process.env.PUZZLE_SUBSCRIBER_PASSWORD || ''
 const ANS = [23, 27, 7, 9, 28, 5, 12, 34]
 let fails = 0
 const check = (name, ok, d = '') => { if (!ok) fails++; console.log(`${ok ? '✓' : '✗'} ${name}${d ? ' — ' + d : ''}`) }
