@@ -17,7 +17,7 @@ import { loadUnlocks, saveUnlocks, SONG_1, SONGS, withEarnedUnlocks, type Unlock
 import { SongCard, SongProgress } from './components/SongUnlock'
 import { ShareButton, SharePanel } from './components/SharePanel'
 import { BackupButton, BackupPanel } from './components/BackupPanel'
-import { hasRestoreUndo, undoRestore } from './data/backup'
+import { dismissRestoreBanner, restoreBannerRemainingMs, undoRestore } from './data/backup'
 import './App.css'
 
 type Screen = 'start' | 'playing' | 'round-complete' | 'shared'
@@ -243,6 +243,18 @@ function App() {
   const [songOpen, setSongOpen] = useState<string | null>(null)
   const [shareOpen, setShareOpen] = useState(false)
   const [backupOpen, setBackupOpen] = useState(false)
+  // "Backup restored" banner: hides when dismissed (per restore) or 24h after the restore
+  const [bannerShown, setBannerShown] = useState(() => restoreBannerRemainingMs() !== null)
+  useEffect(() => {
+    if (!bannerShown) return
+    const left = restoreBannerRemainingMs()
+    if (left === null) {
+      setBannerShown(false)
+      return
+    }
+    const t = window.setTimeout(() => setBannerShown(false), Math.min(left, 2 ** 31 - 1))
+    return () => window.clearTimeout(t)
+  }, [bannerShown])
   // newly earned songs celebrate one at a time, in unlock order
   const celebrateSong = SONGS.find((s) => unlocks[s.id] && !unlocks[s.id].seen) ?? null
 
@@ -317,18 +329,32 @@ function App() {
   const backupUi = backupOpen ? (
     <BackupPanel onClose={() => setBackupOpen(false)} onApplied={() => window.location.reload()} />
   ) : null
-  const undoBanner = hasRestoreUndo() ? (
+  const undoBanner = bannerShown ? (
     <div className="in8-undo-banner" role="status">
       <p>Backup restored.</p>
-      <button
-        type="button"
-        onClick={() => {
-          const result = undoRestore()
-          if (result.ok) window.location.reload()
-        }}
-      >
-        Undo restore
-      </button>
+      <div className="in8-undo-banner-actions">
+        <button
+          type="button"
+          onClick={() => {
+            const result = undoRestore()
+            if (result.ok) window.location.reload()
+          }}
+        >
+          Undo restore
+        </button>
+        <button
+          type="button"
+          className="in8-undo-dismiss"
+          aria-label="Dismiss"
+          title="Dismiss"
+          onClick={() => {
+            dismissRestoreBanner()
+            setBannerShown(false)
+          }}
+        >
+          ✕
+        </button>
+      </div>
     </div>
   ) : null
 

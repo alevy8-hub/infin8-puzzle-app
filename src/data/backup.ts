@@ -310,6 +310,42 @@ export function hasRestoreUndo(): boolean {
   return readUndo() !== null
 }
 
+/** Banner dismissal: stores the dismissed undo record's `at` (never touches the undo data, points or progress). */
+export const UNDO_BANNER_DISMISS_KEY = storageKey('infin8-puzzle-restore-banner-dismissed-v1')
+/** The "Backup restored" banner auto-hides this long after the restore. */
+export const UNDO_BANNER_MS = 24 * 60 * 60 * 1000
+
+/** ms until the banner should hide, or null when it should not show (no undo, no/invalid `at`, expired, or dismissed). */
+export function restoreBannerRemainingMs(now: Date = new Date()): number | null {
+  const undo = readUndo()
+  if (!undo || !undo.at) return null
+  const at = Date.parse(undo.at)
+  if (!Number.isFinite(at)) return null
+  const left = at + UNDO_BANNER_MS - now.getTime()
+  if (left <= 0) return null
+  try {
+    if (localStorage.getItem(UNDO_BANNER_DISMISS_KEY) === undo.at) return null
+  } catch {
+    /* storage unavailable: show */
+  }
+  return left
+}
+
+export function showRestoreBanner(now: Date = new Date()): boolean {
+  return restoreBannerRemainingMs(now) !== null
+}
+
+/** Hide the banner for this undo record only. Undo stays available in the Backup panel. */
+export function dismissRestoreBanner(): void {
+  const undo = readUndo()
+  if (!undo || !undo.at) return
+  try {
+    localStorage.setItem(UNDO_BANNER_DISMISS_KEY, undo.at)
+  } catch {
+    /* ignore */
+  }
+}
+
 function readUndo(): UndoRecord | null {
   try {
     const raw = localStorage.getItem(UNDO_KEY)

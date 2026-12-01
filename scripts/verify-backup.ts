@@ -19,6 +19,9 @@ import {
   UNDO_KEY,
   undoRestore,
   UNLOCKS_KEY,
+  showRestoreBanner,
+  dismissRestoreBanner,
+  UNDO_BANNER_DISMISS_KEY,
   type BackupData,
 } from '../src/data/backup'
 import { FREE_IMPORT_KEY } from '../src/data/migrate'
@@ -174,6 +177,33 @@ console.log('restore never moves a level backwards (DJ: Advanced reset to puzzle
   check('a cleared round beats being on puzzle 8 of round 1', mergeLevel(a, b).roundsCleared === 1 && mergeLevel(b, a).roundsCleared === 1)
   const c = { ...a, round: { number: 2, seed: 9, index: 3, misses: 0, firstTry: 3, missedCurrent: false } }
   check('round 2 puzzle 4 beats round 2 not started', mergeLevel(a, c).round?.index === 3 && mergeLevel(c, a).round?.index === 3)
+}
+
+console.log('restore banner: dismiss per restore, hide after 24h')
+{
+  memory.clear()
+  memory.setItem(POINTS_KEY, JSON.stringify(pts(200, 1, '2026-11-29')))
+  const at = new Date('2026-11-30T18:00:00-06:00')
+  check('restore ok', applyRestore(sample(150, 1), at).ok)
+  const undoBefore = memory.getItem(UNDO_KEY)
+  const ptsBefore = memory.getItem(POINTS_KEY)
+  const progBefore = memory.getItem(PROGRESS_KEY)
+  check('banner shows right after restore', showRestoreBanner(new Date(at.getTime() + 60_000)))
+  check('banner shows at 23h59m', showRestoreBanner(new Date(at.getTime() + 24 * 3600_000 - 60_000)))
+  check('banner hidden at 24h', !showRestoreBanner(new Date(at.getTime() + 24 * 3600_000)))
+  dismissRestoreBanner()
+  check('dismiss hides banner', !showRestoreBanner(new Date(at.getTime() + 60_000)))
+  check('dismiss keeps undo data, points and progress', memory.getItem(UNDO_KEY) === undoBefore && memory.getItem(POINTS_KEY) === ptsBefore && memory.getItem(PROGRESS_KEY) === progBefore && hasRestoreUndo())
+  // a newer restore shows the banner again
+  const at2 = new Date(at.getTime() + 3600_000)
+  applyRestore(sample(150, 1), at2)
+  check('a new restore shows the banner again', showRestoreBanner(new Date(at2.getTime() + 60_000)) && memory.getItem(UNDO_BANNER_DISMISS_KEY) === at.toISOString())
+  // missing at → hidden
+  const rec = JSON.parse(memory.getItem(UNDO_KEY)!)
+  delete rec.at
+  memory.setItem(UNDO_KEY, JSON.stringify(rec))
+  check('missing at hides the banner but keeps undo', !showRestoreBanner() && hasRestoreUndo())
+  check('undo still works after dismiss/expiry', undoRestore().ok && !hasRestoreUndo())
 }
 
 if (failed) {
