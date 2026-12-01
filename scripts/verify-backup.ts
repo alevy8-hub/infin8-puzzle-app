@@ -1,5 +1,5 @@
 /**
- * Backup code encode/decode, restore replace, streak pick, and undo.
+ * Backup code encode/decode, restore merge (never backwards), streak pick, and undo.
  * Run: npx tsx scripts/verify-backup.ts
  */
 import './setup-subscriber-device'
@@ -10,6 +10,8 @@ import {
   decodeBackup,
   encodeBackup,
   formatSummaryLines,
+  mergeLevel,
+  summarizeBackup,
   hasRestoreUndo,
   pickStreak,
   POINTS_KEY,
@@ -107,7 +109,7 @@ console.log('streak pick')
   check('expired stored streaks lose to a live one', expired.streak === 1 && expired.lastSolveDay === '2026-11-29')
 }
 
-console.log('restore replaces, then undo')
+console.log('restore, then undo')
 {
   store.clear()
   memory.setItem(POINTS_KEY, JSON.stringify(pts(35, 1)))
@@ -118,7 +120,7 @@ console.log('restore replaces, then undo')
   check('rejects a free code on the subscriber build', backupBuildMismatch(mismatch) !== null)
   const applied = applyRestore(incoming, new Date('2026-11-29T18:00:00-06:00'))
   check('restore succeeds', applied.ok)
-  check('points replaced with 325', JSON.parse(memory.getItem(POINTS_KEY)!).total === 325)
+  check('points take the higher 325', JSON.parse(memory.getItem(POINTS_KEY)!).total === 325)
   check('Beginner round 2 is restored', JSON.parse(memory.getItem(PROGRESS_KEY)!).beginner.round.index === 2)
   check('songs restored', !!JSON.parse(memory.getItem(UNLOCKS_KEY)! )['above-the-silence'])
   check('import record restored', JSON.parse(memory.getItem(FREE_IMPORT_KEY)!).pointsTotal === 215)
@@ -138,6 +140,40 @@ console.log('restore keeps the higher streak')
   applyRestore(sample(325, 1), new Date('2026-11-29T18:00:00-06:00'))
   const saved = JSON.parse(memory.getItem(POINTS_KEY)!) as PointsState
   check('points come from the code, streak 2 stays', saved.total === 325 && saved.streak === 2 && saved.lastSolveDay === '2026-11-29')
+}
+
+console.log('restore never moves a level backwards (DJ: Advanced reset to puzzle 1 of 8)')
+{
+  store.clear()
+  const device = emptyProgress()
+  // solved Advanced puzzle 1 on this device yesterday
+  device.advanced = {
+    roundsCleared: 0,
+    bestScore: null,
+    round: { number: 1, seed: 4242, index: 1, misses: 0, firstTry: 1, missedCurrent: false, points: 70 },
+    lastRound: null,
+  }
+  memory.setItem(POINTS_KEY, JSON.stringify({ ...pts(395, 2, '2026-11-29'), byLevel: { beginner: 325, intermediate: 0, advanced: 70 } }))
+  memory.setItem(PROGRESS_KEY, JSON.stringify(device))
+  // code made before that Advanced solve (Advanced not started there)
+  const older = sample(325, 1)
+  const res = applyRestore(older, new Date('2026-11-30T12:00:00-06:00'))
+  const saved = JSON.parse(memory.getItem(PROGRESS_KEY)!)
+  const savedPts = JSON.parse(memory.getItem(POINTS_KEY)!) as PointsState
+  check('restore ok', res.ok)
+  check('Advanced stays on puzzle 2 of 8 (same seed)', saved.advanced.round?.index === 1 && saved.advanced.round?.seed === 4242, JSON.stringify(saved.advanced.round))
+  check('Beginner takes the further-along round from the code', saved.beginner.round?.number === 2 && saved.beginner.round?.index === 2)
+  check('points keep the higher total (395, with Advanced 70)', savedPts.total === 395 && savedPts.byLevel.advanced === 70, JSON.stringify(savedPts))
+  check('summary shows Advanced round 1, puzzle 2 of 8 after restore', formatSummaryLines(summarizeBackup(captureBackup())).some((l) => l === 'Advanced · Round 1, puzzle 2 of 8'))
+  check('undo still puts the exact pre-restore save back', undoRestore().ok && JSON.parse(memory.getItem(PROGRESS_KEY)!).advanced.round.index === 1)
+}
+
+{
+  const a = { roundsCleared: 1, bestScore: 6, round: null, lastRound: { number: 1, firstTry: 6, misses: 2 } }
+  const b = { roundsCleared: 0, bestScore: null, round: { number: 1, seed: 1, index: 7, misses: 0, firstTry: 7, missedCurrent: false }, lastRound: null }
+  check('a cleared round beats being on puzzle 8 of round 1', mergeLevel(a, b).roundsCleared === 1 && mergeLevel(b, a).roundsCleared === 1)
+  const c = { ...a, round: { number: 2, seed: 9, index: 3, misses: 0, firstTry: 3, missedCurrent: false } }
+  check('round 2 puzzle 4 beats round 2 not started', mergeLevel(a, c).round?.index === 3 && mergeLevel(c, a).round?.index === 3)
 }
 
 if (failed) {

@@ -146,7 +146,7 @@ export function BackupPanel({ onClose, onApplied }: Props) {
             ×
           </button>
         </div>
-        <p className="in8-backup-lead">Save your points, streak, levels, and songs, then restore them in another browser.</p>
+        <p className="in8-backup-lead">Save your points, streak, levels, and songs, then restore them in another browser. Restoring never moves a level backwards.</p>
         <button type="button" className="in8-share-native" onClick={handleCopy} disabled={pending === 'copy'}>
           Copy backup code
         </button>
